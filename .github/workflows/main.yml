@@ -1,11 +1,60 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<channels>
-  <!-- قائمة القنوات الرياضية العربية: الاسم بين الوسمين يطابق اسم القناة في تطبيقك -->
-  <channel site="bein.com" lang="ar" xmltv_id="beINSports1.qa" site_id="1">beIN SPORTS 1</channel>
-  <channel site="bein.com" lang="ar" xmltv_id="beINSports2.qa" site_id="2">beIN SPORTS 2</channel>
-  <channel site="bein.com" lang="ar" xmltv_id="beINSports3.qa" site_id="3">beIN SPORTS 3</channel>
-  <channel site="elcinema.com" lang="ar" xmltv_id="SSCSports1.sa" site_id="1371">SSC 1</channel>
-  <channel site="elcinema.com" lang="ar" xmltv_id="ADSports1.ae" site_id="1136">AD Sports 1</channel>
-  <channel site="elcinema.com" lang="ar" xmltv_id="AlkassOne.qa" site_id="1181">Al Kass 1</channel>
-  <channel site="elcinema.com" lang="ar" xmltv_id="ONTimeSports1.eg" site_id="1298">ON Time Sports 1</channel>
-</channels>
+name: Daily Arabic Sports EPG Generator
+
+on:
+  schedule:
+    # يعمل تلقائياً كل يوم الساعة 03:00 صباحاً بتوقيت UTC
+    - cron: '0 3 * * *'
+  # يتيح لك تشغيله يدوياً في أي وقت من تبويب Actions
+  workflow_dispatch:
+
+# صلاحية حفظ ملفات guide.xml و guide.xml.gz داخل المستودع
+permissions:
+  contents: write
+
+jobs:
+  build-epg:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. جلب ملف channels.xml من مستودعك
+      - name: Checkout My Repo
+        uses: actions/checkout@v4
+
+      # 2. تحميل أداة iptv-org/epg
+      - name: Clone iptv-org/epg Engine
+        uses: actions/checkout@v4
+        with:
+          repository: iptv-org/epg
+          path: epg-engine
+          fetch-depth: 1
+
+      # 3. تثبيت بيئة Node.js ومكتبات المحرك
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies
+        working-directory: epg-engine
+        run: npm install
+
+      # 4. توليد ملف guide.xml لليومين القادمين (48 ساعة)
+      - name: Generate EPG Guide
+        working-directory: epg-engine
+        run: |
+          npm run grab -- \
+            --channels=../channels.xml \
+            --output=../guide.xml \
+            --days=2 \
+            --maxConnections=5 \
+            --timeout=30000
+
+      # 5. ضغط الملف إلى guide.xml.gz وحفظه في المستودع
+      - name: Compress and Save to Repository
+        run: |
+          gzip -k -f guide.xml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add guide.xml guide.xml.gz
+          git commit -m "Update daily sports EPG" || echo "No changes to commit"
+          git push
