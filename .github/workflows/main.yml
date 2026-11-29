@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channels>
+  <!-- قائمة القنوات الرياضية العربية: الاسم بين الوسمين يطابق اسم القناة في تطبيقك -->
+  <channel site="bein.com" lang="ar" xmltv_id="beINSports1.qa" site_id="1">beIN SPORTS 1</channel>
+  <channel site="bein.com" lang="ar" xmltv_id="beINSports2.qa" site_id="2">beIN SPORTS 2</channel>
+  <channel site="bein.com" lang="ar" xmltv_id="beINSports3.qa" site_id="3">beIN SPORTS 3</channel>
+  <channel site="elcinema.com" lang="ar" xmltv_id="SSCSports1.sa" site_id="1371">SSC 1</channel>
+  <channel site="elcinema.com" lang="ar" xmltv_id="ADSports1.ae" site_id="1136">AD Sports 1</channel>
+  <channel site="elcinema.com" lang="ar" xmltv_id="AlkassOne.qa" site_id="1181">Al Kass 1</channel>
+  <channel site="elcinema.com" lang="ar" xmltv_id="ONTimeSports1.eg" site_id="1298">ON Time Sports 1</channel>
+</channels>
