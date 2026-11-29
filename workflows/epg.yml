@@ -1,0 +1,63 @@
+# اسم العملية الذي سيظهر لك داخل تبويب Actions
+name: Daily Arabic Sports EPG Generator
+
+# 1. متى يعمل هذا الكود تلقائياً؟
+on:
+  schedule:
+    # يعمل تلقائياً كل يوم الساعة 03:00 صباحاً بتوقيت غرينتش (UTC)
+    - cron: '0 3 * * *'
+  # يضيف زراً في تبويب Actions لتشغيله يدوياً في أي وقت بضغطة زر
+  workflow_dispatch:
+
+# 2. منح السكربت صلاحية حفظ ملفات EPG داخل مستودعك
+permissions:
+  contents: write
+
+jobs:
+  build-epg:
+    runs-on: ubuntu-latest
+
+    steps:
+      # الخطوة 1: سحب ملف channels.xml من مستودعك الشخصي
+      - name: Checkout My Repo
+        uses: actions/checkout@v4
+
+      # الخطوة 2: تحميل أحدث نسخة من محرك iptv-org/epg
+      - name: Clone iptv-org/epg Engine
+        uses: actions/checkout@v4
+        with:
+          repository: iptv-org/epg
+          path: epg-engine
+          fetch-depth: 1
+
+      # الخطوة 3: تثبيت بيئة Node.js اللازمة لتشغيل المحرك
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # الخطوة 4: تثبيت مكتبات المحرك البرمجية
+      - name: Install Dependencies
+        working-directory: epg-engine
+        run: npm install
+
+      # الخطوة 5: تشغيل محرك الجلب لتوليد ملف guide.xml
+      - name: Generate EPG Guide
+        working-directory: epg-engine
+        run: |
+          npm run grab -- \
+            --channels=../channels.xml \
+            --output=../guide.xml \
+            --days=2 \
+            --maxConnections=5 \
+            --timeout=30000
+
+      # الخطوة 6: ضغط الملف إلى guide.xml.gz وحفظه في مستودعك
+      - name: Compress and Save to Repository
+        run: |
+          gzip -k -f guide.xml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add guide.xml guide.xml.gz
+          git commit -m "Update daily sports EPG" || echo "No changes to commit"
+          git push
