@@ -7,7 +7,6 @@ on:
   # يتيح لك تشغيله يدوياً في أي وقت من تبويب Actions
   workflow_dispatch:
 
-# صلاحية حفظ ملفات guide.xml و guide.xml.gz داخل المستودع
 permissions:
   contents: write
 
@@ -16,11 +15,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. جلب ملف channels.xml من مستودعك
+      # 1. سحب ملفات مستودعك الشخصي
       - name: Checkout My Repo
         uses: actions/checkout@v4
 
-      # 2. تحميل أداة iptv-org/epg
+      # 2. تحميل أحدث نسخة من محرك iptv-org/epg (يضم ملفات bein.com الرسمية)
       - name: Clone iptv-org/epg Engine
         uses: actions/checkout@v4
         with:
@@ -38,23 +37,23 @@ jobs:
         working-directory: epg-engine
         run: npm install
 
-      # 4. توليد ملف guide.xml لليومين القادمين (48 ساعة)
-      - name: Generate EPG Guide
+      # 4. توليد دليل البرامج مباشرة من ملف قنوات bein.com الرسمي
+      - name: Generate beIN MENA EPG Guide
         working-directory: epg-engine
         run: |
-          npm run grab -- \
-            --channels=../channels.xml \
+          npm run grab --- \
+            --channels=sites/bein.com/bein.com_en.channels.xml \
             --output=../guide.xml \
-            --days=2 \
+            --days=3 \
             --maxConnections=5 \
             --timeout=30000
 
-      # 5. ضغط الملف إلى guide.xml.gz وحفظه في المستودع
+      # 5. ضغط الملف إلى guide.xml.gz وحفظه في مستودعك
       - name: Compress and Save to Repository
         run: |
           gzip -k -f guide.xml
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add guide.xml guide.xml.gz
-          git commit -m "Update daily sports EPG" || echo "No changes to commit"
+          git commit -m "Update daily beIN MENA EPG" || echo "No changes to commit"
           git push
